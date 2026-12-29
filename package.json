@@ -10,9 +10,16 @@
     "start": "NODE_ENV=production node server/server.js",
     "db:setup": "node server/database.js --setup",
     "typecheck": "tsc --noEmit",
-    "test": "npm run typecheck && node --test server/ai.test.js",
+    "test": "npm run typecheck && npm run test:unit && npm run rag:eval",
     "build": "tsc --noEmit && vite build",
-    "preview": "npm run build && npm start"
+    "preview": "npm run build && NODE_ENV=development node server/server.js",
+    "test:unit": "node --test server/ai.test.js server/security.test.js server/rag/provider.test.js server/rag/stores.test.js",
+    "test:integration": "node --test server/integration.test.js",
+    "rag:publish": "node server/rag/cli.js publish",
+    "rag:activate": "node server/rag/cli.js activate",
+    "rag:eval": "node server/rag/evaluate.js",
+    "verify": "node scripts/verify.js",
+    "test:container": "node scripts/container-smoke.js"
   },
   "dependencies": {
     "axios": "^1.7.9",
@@ -39,5 +46,11 @@
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",
     "vite": "^6.0.7"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "overrides": {
+    "qs": "^6.16.1"
   }
 }

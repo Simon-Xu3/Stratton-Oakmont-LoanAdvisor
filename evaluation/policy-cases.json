@@ -1,0 +1,320 @@
+[
+  {
+    "name": "missing-application",
+    "checks": [
+      {
+        "checkName": "document_completeness",
+        "result": "additional_documents_required",
+        "details": "Missing: application_form."
+      }
+    ],
+    "expectedPolicyIds": [
+      "DOC-001",
+      "DOC-002"
+    ]
+  },
+  {
+    "name": "missing-payslip",
+    "checks": [
+      {
+        "checkName": "document_completeness",
+        "result": "additional_documents_required",
+        "details": "Missing: payslip."
+      }
+    ],
+    "expectedPolicyIds": [
+      "DOC-001",
+      "DOC-003"
+    ]
+  },
+  {
+    "name": "missing-bank",
+    "checks": [
+      {
+        "checkName": "document_completeness",
+        "result": "additional_documents_required",
+        "details": "Missing: bank_statement."
+      }
+    ],
+    "expectedPolicyIds": [
+      "DOC-001",
+      "DOC-004"
+    ]
+  },
+  {
+    "name": "all-documents-missing",
+    "checks": [
+      {
+        "checkName": "document_completeness",
+        "result": "additional_documents_required",
+        "details": "Missing: application_form, payslip, bank_statement."
+      }
+    ],
+    "expectedPolicyIds": [
+      "DOC-001",
+      "DOC-002",
+      "DOC-003",
+      "DOC-004"
+    ]
+  },
+  {
+    "name": "documents-passed",
+    "checks": [
+      {
+        "checkName": "document_completeness",
+        "result": "passed",
+        "details": "All required documents were uploaded."
+      }
+    ],
+    "expectedPolicyIds": [
+      "DOC-005"
+    ]
+  },
+  {
+    "name": "name-mismatch",
+    "checks": [
+      {
+        "checkName": "name_match",
+        "result": "manual_review_required",
+        "details": "Applicant name does not match payslip."
+      }
+    ],
+    "expectedPolicyIds": [
+      "ID-001",
+      "REV-001"
+    ]
+  },
+  {
+    "name": "name-pending",
+    "checks": [
+      {
+        "checkName": "name_match",
+        "result": "additional_documents_required",
+        "details": "Payslip is missing."
+      }
+    ],
+    "expectedPolicyIds": [
+      "ID-002"
+    ]
+  },
+  {
+    "name": "name-passed",
+    "checks": [
+      {
+        "checkName": "name_match",
+        "result": "passed",
+        "details": "Applicant name matches payslip name."
+      }
+    ],
+    "expectedPolicyIds": [
+      "ID-003"
+    ]
+  },
+  {
+    "name": "employer-mismatch",
+    "checks": [
+      {
+        "checkName": "employer_match",
+        "result": "manual_review_required",
+        "details": "Employer does not match payslip."
+      }
+    ],
+    "expectedPolicyIds": [
+      "EMP-001",
+      "REV-001"
+    ]
+  },
+  {
+    "name": "employer-pending",
+    "checks": [
+      {
+        "checkName": "employer_match",
+        "result": "additional_documents_required",
+        "details": "Payslip is missing."
+      }
+    ],
+    "expectedPolicyIds": [
+      "EMP-002"
+    ]
+  },
+  {
+    "name": "employer-passed",
+    "checks": [
+      {
+        "checkName": "employer_match",
+        "result": "passed",
+        "details": "Employer matches payslip employer."
+      }
+    ],
+    "expectedPolicyIds": [
+      "EMP-003"
+    ]
+  },
+  {
+    "name": "payslip-moderate-gap",
+    "checks": [
+      {
+        "checkName": "payslip_income_match",
+        "result": "additional_documents_required",
+        "details": "Payslip income $7000.00 is more than 10% away from declared income."
+      }
+    ],
+    "expectedPolicyIds": [
+      "INC-001"
+    ]
+  },
+  {
+    "name": "payslip-large-gap",
+    "checks": [
+      {
+        "checkName": "payslip_income_match",
+        "result": "manual_review_required",
+        "details": "Payslip income $6000.00 is more than 15% away from declared income."
+      }
+    ],
+    "expectedPolicyIds": [
+      "INC-002",
+      "REV-002"
+    ]
+  },
+  {
+    "name": "bank-moderate-gap",
+    "checks": [
+      {
+        "checkName": "bank_income_match",
+        "result": "additional_documents_required",
+        "details": "Bank statement average income $7000.00 is more than 10% away from declared income."
+      }
+    ],
+    "expectedPolicyIds": [
+      "INC-003"
+    ]
+  },
+  {
+    "name": "bank-large-gap",
+    "checks": [
+      {
+        "checkName": "bank_income_match",
+        "result": "manual_review_required",
+        "details": "Bank statement average income $6000.00 is more than 15% away from declared income."
+      }
+    ],
+    "expectedPolicyIds": [
+      "INC-004",
+      "REV-002"
+    ]
+  },
+  {
+    "name": "bank-income-missing",
+    "checks": [
+      {
+        "checkName": "bank_income_match",
+        "result": "additional_documents_required",
+        "details": "Bank statement average income is missing."
+      }
+    ],
+    "expectedPolicyIds": [
+      "INC-005"
+    ]
+  },
+  {
+    "name": "payslip-income-passed",
+    "checks": [
+      {
+        "checkName": "payslip_income_match",
+        "result": "passed",
+        "details": "Payslip income is close enough to declared income."
+      }
+    ],
+    "expectedPolicyIds": [
+      "INC-006"
+    ]
+  },
+  {
+    "name": "bank-income-passed",
+    "checks": [
+      {
+        "checkName": "bank_income_match",
+        "result": "passed",
+        "details": "Bank income is close enough to declared income."
+      }
+    ],
+    "expectedPolicyIds": [
+      "INC-007"
+    ]
+  },
+  {
+    "name": "short-salary-history",
+    "checks": [
+      {
+        "checkName": "salary_stability",
+        "result": "additional_documents_required",
+        "details": "Less than 3 months of salary records were found."
+      }
+    ],
+    "expectedPolicyIds": [
+      "SAL-001"
+    ]
+  },
+  {
+    "name": "salary-history-passed",
+    "checks": [
+      {
+        "checkName": "salary_stability",
+        "result": "passed",
+        "details": "There are salary records in at least 3 months."
+      }
+    ],
+    "expectedPolicyIds": [
+      "SAL-002"
+    ]
+  },
+  {
+    "name": "unknown-income-reason-abstains",
+    "checks": [
+      {
+        "checkName": "payslip_income_match",
+        "result": "additional_documents_required",
+        "details": "A new unknown reason."
+      }
+    ],
+    "expectedPolicyIds": []
+  },
+  {
+    "name": "missing-payslip-no-income-gap-policy",
+    "checks": [
+      {
+        "checkName": "payslip_income_match",
+        "result": "additional_documents_required",
+        "details": "Payslip is missing."
+      }
+    ],
+    "expectedPolicyIds": [
+      "DOC-003"
+    ]
+  },
+  {
+    "name": "no-verification",
+    "checks": [],
+    "expectedPolicyIds": []
+  },
+  {
+    "name": "failed-check-suppresses-passed-context",
+    "checks": [
+      {
+        "checkName": "employer_match",
+        "result": "manual_review_required",
+        "details": "Employer mismatch."
+      },
+      {
+        "checkName": "bank_income_match",
+        "result": "passed",
+        "details": "Bank income matched."
+      }
+    ],
+    "expectedPolicyIds": [
+      "EMP-001",
+      "REV-001"
+    ]
+  }
+]

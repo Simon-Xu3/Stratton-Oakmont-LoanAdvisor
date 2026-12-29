@@ -269,12 +269,29 @@ export function Result() {
                     {policyExplanation.explanation}
                   </p>
 
+                  <p className="mt-2 text-xs text-slate-500">
+                    Policy release: {policyExplanation.retrieval.releaseId} · Reference: {policyExplanation.retrieval.requestId}
+                  </p>
+                  {policyExplanation.citations.length > 0 ? (
+                    <details className="mt-3 border border-line px-4 py-3 text-sm text-steel">
+                      <summary className="cursor-pointer font-semibold">Explanation evidence</summary>
+                      {policyExplanation.citations.map((citation, index) => (
+                        <blockquote key={`${citation.policyId}-${index}`} className="mt-3 border-l-2 border-gold pl-3">
+                          <p>{citation.quote}</p>
+                          <footer className="mt-1 text-xs text-slate-500">
+                            {citation.policyId} · {citation.version} · {citation.source}
+                          </footer>
+                        </blockquote>
+                      ))}
+                    </details>
+                  ) : null}
+
                   <div className="mt-4 grid gap-4 lg:grid-cols-2">
                     <div className="border border-line bg-slate-50 px-4 py-3">
                       <h3 className="text-xs font-bold uppercase text-steel">Recommended next actions</h3>
                       {policyExplanation.recommendedActions.length === 0 ? (
                         <p className="mt-2 text-sm font-semibold text-steel">
-                          No additional action is specified by the matched sample policies.
+                          No additional action is specified by the matched policies.
                         </p>
                       ) : (
                         <ul className="mt-3 grid gap-2 text-sm font-semibold leading-6 text-steel">
@@ -294,7 +311,7 @@ export function Result() {
                       <h3 className="text-xs font-bold uppercase text-steel">Requested documents</h3>
                       {policyExplanation.requiredDocuments.length === 0 ? (
                         <p className="mt-2 text-sm font-semibold text-steel">
-                          No additional document is specified by the matched sample policies.
+                          No additional document is specified by the matched policies.
                         </p>
                       ) : (
                         <ul className="mt-3 grid gap-2 text-sm font-semibold leading-6 text-steel">

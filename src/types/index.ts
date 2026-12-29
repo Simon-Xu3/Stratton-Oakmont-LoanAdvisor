@@ -80,6 +80,10 @@ export interface RelatedPolicy {
   version: string;
   source: string;
   content: string;
+  contentHash: string;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  roles: string[];
   appliesTo: { checkName: string; results: string[]; includeDetailsContaining?: string; excludeDetailsContaining?: string }[];
   actions?: string[];
   documents?: string[];
@@ -91,10 +95,31 @@ export interface CitedGuidance {
   checkNames: string[];
 }
 
+export interface PolicyCitation {
+  policyId: string;
+  version: string;
+  quote: string;
+  contentHash: string;
+  source: string;
+}
+
 export interface PolicyExplanation {
   applicationId: number;
   status: ApplicationStatus;
   relatedPolicies: RelatedPolicy[];
+  citations: PolicyCitation[];
+  evidence: (PolicyCitation & { checkNames: string[] })[];
+  retrieval: {
+    requestId: string;
+    releaseId: string;
+    releaseHash: string;
+    mode: string;
+    degraded: string | null;
+    uncoveredChecks: string[];
+    cacheHit: boolean;
+    durationMs: number;
+    promptVersion: string;
+  };
   guidanceSource: 'ai' | 'unavailable';
   warning: string | null;
   summary: string;

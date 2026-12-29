@@ -36,7 +36,7 @@
   {
     "id": "DOC-003",
     "title": "Missing Payslip",
-    "version": "demo-v2",
+    "version": "demo-v3",
     "source": "Sample policy corpus for demonstration",
     "content": "If the payslip is missing, request it before checking name, employer, or payslip income.",
     "appliesTo": [
@@ -46,6 +46,13 @@
           "additional_documents_required"
         ],
         "includeDetailsContaining": "payslip"
+      },
+      {
+        "checkName": "payslip_income_match",
+        "results": [
+          "additional_documents_required"
+        ],
+        "includeDetailsContaining": "Payslip is missing"
       }
     ],
     "documents": [
