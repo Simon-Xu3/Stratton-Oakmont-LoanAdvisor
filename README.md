@@ -297,6 +297,7 @@ Each folder contains an application JSON file and the relevant supporting files.
 | `npm run test:unit` | Run dependency-free RAG, provider and security tests |
 | `npm run test:integration` | Run real PostgreSQL/pgvector HTTP tests; a disposable `TEST_DATABASE_URL` is required |
 | `npm run verify` | Require build, unit tests, real database integration and database-backed policy regression to pass |
+| `npm run test:container` | Build and smoke-test the production Docker image against the disposable test database |
 | `npm run rag:publish -- <manifest.json>` | Validate, embed and publish an immutable tenant policy release |
 | `npm run rag:activate -- <tenant> <release>` | Activate or roll back a published release |
 | `npm run rag:eval` | Run the 24-case sample-clause applicability evaluation |
@@ -360,7 +361,7 @@ All application endpoints require a scoped reviewer bearer credential in product
 - PostgreSQL cosine search is exact over the authorized subset; benchmark partitioned ANN before scaling to very large corpora.
 - CSV ingestion remains a simple sample format. OCR/PDF ingestion, object storage, institutional retention/encryption and credit/affordability integrations are outside this change.
 - Currency formatting still uses USD; configure the institution's currency and locale before real use.
-- The 24-case regression measures clause applicability, not live embedding relevance or generated-answer entailment. See the operating guide for the checks executed in this workspace and the remaining environment validation.
+- The 24-case regression measures clause applicability, not live embedding relevance or generated-answer entailment. See the operating guide for the completed GitHub Actions validation and remaining institution-specific acceptance work.
 
 ## Responsible Use
 

@@ -186,6 +186,10 @@ npm run test:unit
 npm run rag:eval
 npm test
 npm run build
+npm audit
+
+# Container build and production smoke check (Linux host networking, Docker required).
+TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/loan_verification_test npm run test:container
 
 # The same complete verification gate used in CI. Requires an initialized pgvector service.
 TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/loan_verification_test npm run verify
@@ -199,6 +203,10 @@ The 24-case applicability regression covers all 22 demo clauses, exclusions, unk
 
 Before real traffic, add representative approved-policy queries and holdout answers; measure citation/claim support, coverage, p95 latency, throughput, provider cost and failure recovery under your actual concurrency. Set acceptance thresholds with the policy owners. Integrate institutional SSO, distributed quotas, backups/restores, alerting, audit retention, encryption/key management and lending-governance controls with the deployment platform. OCR/PDF ingestion and arbitrary conversational Q&A are outside this structured-clause workflow.
 
-In this workspace, unit tests and the file-based applicability evaluation were executed. Package downloads were blocked by the environment, and PostgreSQL/Docker were unavailable, so the TypeScript/build and real database suite could not be executed here. The GitHub Actions workflow runs the unified `npm run verify` gate. Both this gate and the integration-test entry point fail when the test database is missing; skipped database tests cannot count as a pass.
+Verification completed on 2026-12-29 in GitHub Actions using Node 22 and a real PostgreSQL 16/pgvector service: TypeScript checking, the production frontend build, 52 unit tests, 13 database/HTTP integration tests, and all 24 applicability cases against both the file and database backends passed with no skipped tests. The production Docker image also built and passed authenticated readiness, unauthenticated-access rejection, static frontend and metrics smoke checks while running as a non-root user with a read-only filesystem. [Validation record](https://github.com/Simon-Xu3/Stratton-Oakmont-LoanAdvisor/actions/runs/52432376234).
+
+The original dependency lock reported 17 vulnerabilities. Compatible updates and a `qs` security override removed all advisories reported by `npm audit` during this validation. The refreshed lock records resolved artifacts and integrity values. CI uses pinned action commits and requires a clean `npm ci`, a zero-advisory `npm audit`, the unified `npm run verify` gate, and the container smoke test. Both the verification gate and the integration-test entry point fail when the disposable database is missing; skipped database tests cannot count as a pass.
+
+Local package downloads remain restricted in the chat workspace, so environment-dependent validation ran on the connected repository's GitHub-hosted runner. No live model key or paid model calls were used; the integration suite uses deterministic synthetic embeddings to exercise real vector operations.
 
 Implementation references: [pgvector hybrid search](https://github.com/pgvector/pgvector#hybrid-search), [OpenAI embeddings](https://developers.openai.com/api/reference/resources/embeddings/methods/create).
