@@ -12,6 +12,12 @@ The showcase build is deployed on **AWS EC2 running Amazon Linux**. Nginx receiv
 
 ![Stratton Oakmont Loan Advisor overview](<showcase images/Screenshot 2026-08-08 at 9.43.06 PM.png>)
 
+## Policy RAG production engineering
+
+The RAG path now includes immutable PostgreSQL policy releases, effective-date and role filtering, full-text plus pgvector cosine ranking with reciprocal rank fusion, mandatory clause coverage, statement-level quote validation, tenant-scoped reviewer credentials, durable audit records, bounded retries/caches/concurrency, metrics, regression evaluation and a container/CI workflow.
+
+See [the operating guide](docs/production-rag.md) for setup, policy publication and rollback, gateway authentication, least-privilege database grants, testing and deployment boundaries. Local development defaults to the sample file corpus; production requires PostgreSQL and scoped reviewer credentials. These engineering changes have not been deployed to the showcase service.
+
 ## Why This Project Exists
 
 Loan review often requires people to move between application forms, payslips, bank statements, policy documents, and internal checklists. The difficult part is not simply collecting the data—it is finding inconsistencies and explaining what they mean.
@@ -90,7 +96,7 @@ The review section shows a rule-based risk level, a short summary, an AI explana
 
 ![AI-generated risk guidance and related lending policies](<showcase images/Screenshot 2026-08-08 at 9.44.25 PM.png>)
 
-The model receives only verification check names, outcomes, details, and matched sample policy text. Applicant names, employer names, loan amounts, and uploaded documents are not included in the AI request. It is explicitly instructed not to approve or reject the loan.
+The model receives only allowlisted verification check names, outcomes, scope signals and authorized policy text. Raw check details and monetary amounts are omitted. Applicant names, employer names, loan amounts, and uploaded documents are not included in the AI request. It is explicitly instructed not to approve or reject the loan.
 
 ## How It Works
 
@@ -101,7 +107,7 @@ flowchart LR
     C --> D[(PostgreSQL)]
     C --> E[Deterministic verification]
     E --> D
-    D --> F[Policy retrieval by check and outcome]
+    D --> F[Authorized hybrid policy retrieval]
     F --> G[OpenAI structured analysis]
     G --> H[Human-readable review guidance]
     E --> H
@@ -114,8 +120,8 @@ flowchart LR
 4. The backend runs all verification rules and persists each individual result.
 5. The result page loads the application and requests its policy explanation.
 6. The backend matches policy entries to the rule names and outcomes.
-7. The OpenAI Responses API returns an explanation constrained by a strict JSON schema. Successful explanations are cached for five minutes to reduce repeated API calls.
-8. The UI presents the rule results, policy-defined actions and document requests, and the AI explanation. Rule results appear while the explanation is still loading.
+7. The Responses API returns individually cited statements under a strict schema. Policy identity, version and source quotes are validated. Successful answers are cached for up to two minutes with tenant, release and content isolation.
+8. In PostgreSQL mode, a durable audit event is saved before the UI receives the rule results, policy-defined actions, source quotes and AI explanation. Rule results appear while the explanation is still loading.
 
 ## Design Principles
 
@@ -154,7 +160,7 @@ Documents are parsed client-side, and the server stores structured content rathe
 | Server OS | Amazon Linux | Production Linux environment and service management |
 | Production web service | Nginx + systemd | Reverse proxy, process supervision, and restart on boot |
 
-Policy retrieval uses 22 versioned sample clauses in `server/policies.json`, covering missing documents, identity and employer checks, income gaps at both configured thresholds, missing bank salary data, salary history, and passed checks. The backend matches clauses to verification check names, outcomes, and relevant result details, prioritizing checks that need action. Recommendations and document requests are selected from explicit policy fields and cite their policy and check; the model cannot add new ones. The review status and risk level come from deterministic verification results. The corpus is demonstration material, not real bank policy. Embeddings and vector search are not used yet.
+Development uses the 22 sample clauses in `server/policies.json`. Production uses immutable tenant-owned releases in PostgreSQL. Exact applicability preserves every required clause, while full-text and cosine candidate searches rank the authorized clauses through RRF. Actions, requested documents, status and risk remain deterministic. AI statements carry validated source quotes, versions and hashes. The bundled corpus remains demonstration material; publish institution-approved clauses before real use.
 
 ## Project Structure
 
@@ -167,7 +173,7 @@ Policy retrieval uses 22 versioned sample clauses in `server/policies.json`, cov
 │   ├── missing-documents/      # Scenario requiring more evidence
 │   └── income-mismatch/        # Scenario requiring manual review
 ├── server/
-│   ├── ai.js                   # Policy corpus, retrieval, and OpenAI request
+│   ├── ai.js                   # RAG service entry point
 │   ├── database.js             # PostgreSQL connection and schema setup
 │   ├── server.js               # Express routes and application data flow
 │   └── verification.js         # Deterministic verification rules
@@ -188,7 +194,7 @@ Policy retrieval uses 22 versioned sample clauses in `server/policies.json`, cov
 
 ### Prerequisites
 
-- Node.js 18 or newer
+- Node.js 22 or newer
 - npm
 - Docker with Docker Compose
 - An OpenAI API key for optional AI explanation; rule and policy guidance still works without one
@@ -287,10 +293,16 @@ Each folder contains an application JSON file and the relevant supporting files.
 | `npm run dev:client` | Run only the Vite frontend |
 | `npm run db:setup` | Apply the PostgreSQL schema |
 | `npm run typecheck` | Check the TypeScript frontend |
-| `npm test` | Run TypeScript checking and focused policy/API fallback tests |
+| `npm test` | Run TypeScript, unit tests and policy applicability regression |
+| `npm run test:unit` | Run dependency-free RAG, provider and security tests |
+| `npm run test:integration` | Run real PostgreSQL/pgvector HTTP tests; a disposable `TEST_DATABASE_URL` is required |
+| `npm run verify` | Require build, unit tests, real database integration and database-backed policy regression to pass |
+| `npm run rag:publish -- <manifest.json>` | Validate, embed and publish an immutable tenant policy release |
+| `npm run rag:activate -- <tenant> <release>` | Activate or roll back a published release |
+| `npm run rag:eval` | Run the 24-case sample-clause applicability evaluation |
 | `npm run build` | Type-check and create the frontend production build |
 | `npm start` | Serve the API and an existing `dist/` build on port 3000 |
-| `npm run preview` | Build the frontend and start the production-style server |
+| `npm run preview` | Build and serve the frontend locally with the development API |
 
 ## API Overview
 
@@ -299,13 +311,15 @@ All successful responses use `{ "data": ..., "error": null }`. Errors use `{ "da
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `GET` | `/api/health` | Check the API and database connection |
+| `GET` | `/api/ready` | Check the authenticated tenant's active policy release |
+| `GET` | `/api/metrics` | Read authenticated Prometheus metrics |
 | `POST` | `/api/applications` | Create an application without documents |
 | `POST` | `/api/applications/intake` | Create an application, save parsed documents, and run checks |
 | `POST` | `/api/applications/:id/verify` | Re-run deterministic verification |
 | `GET` | `/api/applications/:id` | Retrieve an application and all saved review data |
 | `GET` | `/api/applications/:id/policy-explanation` | Retrieve related policies and generate AI guidance |
 
-Example policy-explanation response:
+All application endpoints require a scoped reviewer bearer credential in production; browser deployments use an authenticated gateway. Example response excerpt (additional evidence and retrieval metadata omitted):
 
 ```json
 {
@@ -327,7 +341,7 @@ Example policy-explanation response:
     "riskLevel": "medium",
     "guidanceSource": "ai",
     "warning": null,
-    "explanation": "The salary history covers fewer than three months.",
+    "explanation": "The short history needs review. [SAL-001@demo-v2]",
     "recommendedActions": [],
     "requiredDocuments": [
       { "text": "Additional salary history.", "policyIds": ["SAL-001"], "checkNames": ["salary_stability"] }
@@ -339,25 +353,14 @@ Example policy-explanation response:
 
 ## Current Scope and Limitations
 
-- The project is an MVP and is not suitable for real lending decisions.
-- CSV parsing intentionally supports a simple comma-separated sample format; it is not a full RFC-compliant parser.
-- JSON payloads and extracted fields have minimal runtime validation.
-- Policies are stored in a versioned sample JSON file, not an approved bank policy repository or vector database.
-- AI-generated explanations require network access and a valid OpenAI API key. Missing configuration, transient network failures, rate limits, and invalid AI output leave rule results, policy-defined guidance, and matched policies visible with an explicit warning.
-- The model output is schema-validated, but it must still be reviewed by a person.
-- Authentication, authorization, audit logging, encryption strategy, document retention, observability, and production security controls are not implemented.
-- Currency formatting currently uses USD, while the sample address is in Singapore; production deployments should make currency and locale explicit.
-- `npm test` runs TypeScript validation and focused policy retrieval, guidance, retry, and cache tests; browser tests have not yet been added.
-
-## Possible Next Steps
-
-- Add runtime schemas for every uploaded document and API request.
-- Add authentication, reviewer roles, audit history, and application search.
-- Move sample policies into an approved repository with ownership, effective dates, and a review workflow.
-- Add embeddings and PostgreSQL vector search when the policy corpus grows large enough to justify it.
-- Add OCR and secure object storage for real PDF or image documents.
-- Add credit, affordability, fraud, and compliance integrations behind clearly separated review stages.
-- Add unit tests for threshold boundaries and end-to-end tests for the three sample scenarios.
+- Sample clauses and thresholds are demonstrations, not approved lending policy.
+- Quote validation checks source reference integrity; a human must still verify the meaning of each generated claim.
+- The production API requires an existing session/SSO gateway for browser users. The SPA does not supply a login screen.
+- Tenant isolation is enforced by authenticated application queries; database RLS and distributed gateway quotas require deployment integration.
+- PostgreSQL cosine search is exact over the authorized subset; benchmark partitioned ANN before scaling to very large corpora.
+- CSV ingestion remains a simple sample format. OCR/PDF ingestion, object storage, institutional retention/encryption and credit/affordability integrations are outside this change.
+- Currency formatting still uses USD; configure the institution's currency and locale before real use.
+- The 24-case regression measures clause applicability, not live embedding relevance or generated-answer entailment. See the operating guide for the checks executed in this workspace and the remaining environment validation.
 
 ## Responsible Use
 

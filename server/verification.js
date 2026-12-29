@@ -71,7 +71,7 @@ function recentSalaryCheck(salaryMonthCount) {
   );
 }
 
-async function saveChecks(applicationId, checks, status) {
+async function saveChecks(applicationId, checks, status, query) {
   await query('DELETE FROM verification_results WHERE application_id = $1', [applicationId]);
 
   for (const check of checks) {
@@ -92,8 +92,8 @@ async function saveChecks(applicationId, checks, status) {
   await query('UPDATE applications SET status = $1 WHERE id = $2', [status, applicationId]);
 }
 
-export async function verifyApplication(applicationId) {
-  const applicationResult = await query('SELECT * FROM applications WHERE id = $1', [applicationId]);
+export async function verifyApplication(applicationId, queryFn = query) {
+  const applicationResult = await queryFn('SELECT * FROM applications WHERE id = $1', [applicationId]);
 
   if (applicationResult.rowCount === 0) {
     const error = new Error('Application was not found.');
@@ -105,7 +105,7 @@ export async function verifyApplication(applicationId) {
   const application = applicationResult.rows[0];
   const declaredIncome = Number(application.declared_monthly_income);
 
-  const documentResult = await query(
+  const documentResult = await queryFn(
     'SELECT document_type, extracted_data FROM documents WHERE application_id = $1',
     [applicationId]
   );
@@ -115,7 +115,7 @@ export async function verifyApplication(applicationId) {
   const payslip = documents.get('payslip');
   const missingDocuments = REQUIRED_DOCUMENTS.filter((type) => !documents.has(type));
 
-  const salaryResult = await query(
+  const salaryResult = await queryFn(
     `
       SELECT
         AVG(amount) AS average_salary,
@@ -171,7 +171,7 @@ export async function verifyApplication(applicationId) {
   );
 
   const status = finalStatus(checks);
-  await saveChecks(applicationId, checks, status);
+  await saveChecks(applicationId, checks, status, queryFn);
 
   return { applicationId, status, results: checks };
 }

@@ -4,11 +4,38 @@ services:
     environment:
       POSTGRES_DB: loan_verification
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d loan_verification"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
+  app:
+    profiles: ["app"]
+    build: .
+    environment:
+      NODE_ENV: production
+      RAG_BACKEND: postgres
+      DATABASE_URL: ${APP_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/loan_verification}
+      REVIEWER_API_KEYS: ${REVIEWER_API_KEYS:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-mini}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    init: true
+    stop_grace_period: 20s
+    restart: unless-stopped
 volumes:
   postgres_data:
